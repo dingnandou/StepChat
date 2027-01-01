@@ -1,0 +1,29 @@
+# StepChat 忽略列表（敏感配置、本地数据、依赖与构建产物不入库）
+.env
+.env.local
+.env.*.local
+
+# 虚拟环境与 Python 缓存
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 前端依赖与构建产物
+frontend/node_modules/
+frontend/dist/
+frontend/.rspack/
+frontend/pnpm-lock.yaml
+
+# 用户本地数据（含历史对话、附件、缓存、日志与备份）
+data/
+config/local.json
+config/runtime.json
+config/.secrets.json
+
+# 上游参考目录与临时文件
+.work/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

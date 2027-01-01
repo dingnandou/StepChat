@@ -1,0 +1,1949 @@
+:root {
+  --stepchat-content-width: 840px;
+  --stepchat-font-size: 15.5px;
+  --message-list-max-width: var(--stepchat-content-width);
+  --message-list-padding-horizontal: 44px;
+  --dsr-border: var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.08));
+  --dsr-bg-hover: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.04));
+  --dsr-text-secondary: var(--dsw-alias-label-tertiary, #6b7280);
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --message-list-max-width: 712px;
+    --message-list-padding-horizontal: 36px;
+  }
+}
+
+/* 右侧分屏 PDF 打开时：自动收紧左侧消息区与输入栏左右留白，扩大译文有效可读宽度 */
+.stepchat-split-open {
+  --message-list-padding-horizontal: 20px;
+}
+
+.stepchat-split-open .stepchat-msg-scroll {
+  scrollbar-gutter: auto;
+}
+
+.stepchat-split-open .stepchat-msg-column {
+  width: calc(var(--message-list-max-width) - 2 * var(--message-list-padding-horizontal));
+  max-width: calc(100% - 36px);
+}
+
+.stepchat-split-open .stepchat-input-dock {
+  width: calc(var(--message-list-max-width) - 2 * var(--message-list-padding-horizontal));
+  max-width: calc(100% - 28px);
+}
+
+.stepchat-split-open .stepchat-outline-root {
+  right: 4px;
+}
+
+body {
+  overflow: hidden;
+  margin: 0;
+  word-break: break-word;
+  font-family: var(--dsw-font-family);
+  font-size: var(--ds-font-size-m);
+  color: var(--dsw-alias-label-primary);
+  background-color: var(--dsw-alias-bg-base);
+  -webkit-text-size-adjust: none;
+  -webkit-tap-highlight-color: transparent;
+  font-feature-settings: 'kern';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --scroll-color: rgba(0, 0, 0, 0.08);
+  --scroll-color-hover: rgba(0, 0, 0, 0.15);
+}
+
+body.dark {
+  color-scheme: dark;
+}
+
+body[data-ds-dark-theme] {
+  --scroll-color: rgba(255, 255, 255, 0.15);
+  --scroll-color-hover: rgba(255, 255, 255, 0.24);
+}
+
+body.change-theme *,
+body.change-theme *::before,
+body.change-theme *::after {
+  transition: none !important;
+}
+
+@media not all and (min-width: 768px) {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior-y: none;
+  }
+}
+
+/* ==================== StepChat 还原 DeepSeek 极简科研风格 ==================== */
+
+.ds-assistant-message-main-content {
+  font-size: var(--stepchat-font-size) !important;
+}
+
+/* 隔离单条消息布局扩散，避免使用 content-visibility:auto 在超长译文下造成滚动跳动卡顿 */
+.stepchat-msg-item {
+  contain: layout style;
+}
+
+/* 代码块自动换行与长代码折叠 */
+html[data-code-wrap='true'] .md-code-block pre {
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+}
+
+.stepchat-code-collapsed {
+  max-height: 220px !important;
+  overflow: hidden !important;
+  position: relative;
+}
+
+/* 数学公式一键复制原始 LaTeX */
+.stepchat-math-copyable {
+  position: relative;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.stepchat-math-copyable:hover {
+  background-color: var(--dsr-bg-hover);
+}
+
+.stepchat-math-copy-hint {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  font-size: 11px;
+  color: var(--dsr-text-secondary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.stepchat-math-copyable:hover .stepchat-math-copy-hint {
+  opacity: 0.85;
+}
+
+.stepchat-inline-math-copyable {
+  cursor: copy;
+}
+
+/* Menu 增强态 */
+.stepchat-menu-active {
+  font-weight: 500;
+  color: var(--dsw-alias-brand-text) !important;
+}
+
+.stepchat-menu-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* 侧边栏：与「开启新对话」精确等宽的极简搜索与单行分类筛选 */
+.stepchat-sider-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  flex-shrink: 0;
+}
+
+.stepchat-sider-list-wrap {
+  margin-top: 12px !important;
+}
+
+.stepchat-sider-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  border: 1px solid transparent;
+  background: var(--dsw-specific-sidebar-nav-item-hover, var(--dsr-bg-hover));
+  color: var(--dsr-text-secondary);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.stepchat-sider-search:focus-within {
+  border-color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-bg-base);
+}
+
+.stepchat-sider-search svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  opacity: 0.75;
+}
+
+.stepchat-sider-search input {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  width: 100%;
+  min-width: 0;
+}
+
+.stepchat-sider-search input::placeholder {
+  color: var(--dsw-alias-label-caption, var(--dsr-text-secondary));
+}
+
+.stepchat-sider-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.stepchat-filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 168px;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, var(--dsr-text-secondary));
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.stepchat-filter-trigger:hover {
+  background: var(--dsw-specific-sidebar-nav-item-hover, var(--dsr-bg-hover));
+  color: var(--dsw-alias-label-primary);
+}
+
+.stepchat-filter-trigger.active {
+  color: var(--dsw-alias-brand-text);
+  background: var(--dsw-alias-button-ghost-active-fill, var(--dsr-bg-hover));
+}
+
+.stepchat-filter-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepchat-filter-add {
+  border: none;
+  background: transparent;
+  color: var(--dsr-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.stepchat-filter-add:hover {
+  background: var(--dsw-specific-sidebar-nav-item-hover, var(--dsr-bg-hover));
+  color: var(--dsw-alias-label-primary);
+}
+
+.stepchat-new-cat-row {
+  display: flex;
+  gap: 6px;
+}
+
+.stepchat-new-cat-row input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 1px solid var(--dsr-border);
+  border-radius: 8px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 12.5px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  outline: none;
+}
+
+.stepchat-new-cat-row input:focus {
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.stepchat-new-cat-row button {
+  border: none;
+  border-radius: 8px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  background: var(--dsw-alias-button-primary-fill);
+  color: #fff;
+}
+
+.stepchat-sider-select {
+  flex: 1;
+  font-size: 12px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--dsr-border);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+}
+
+.stepchat-empty-list {
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--dsr-text-secondary);
+}
+
+/* 输入框底部与「深度思考」同款圆润胶囊下拉按钮 */
+.stepchat-pill-dropdown {
+  gap: 5px !important;
+  font-weight: 400 !important;
+  color: var(--dsw-alias-label-secondary, var(--dsw-alias-label-primary)) !important;
+}
+
+.stepchat-pill-model-name {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 会话顶栏：极简克制的上下文微标触发器 */
+.stepchat-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.stepchat-header-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: transparent;
+  color: var(--dsr-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.stepchat-header-trigger:hover {
+  background: var(--dsr-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.stepchat-header-trigger.active {
+  color: var(--dsw-alias-brand-text, var(--dsw-alias-brand-primary));
+  background: var(--dsw-alias-button-ghost-active-fill, var(--dsr-bg-hover));
+}
+
+.stepchat-header-trigger.warning {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+/* 行内右上角紧凑上标页码引用与低调单条用量微标 */
+.stepchat-inline-cite-sup {
+  vertical-align: super;
+  line-height: 0;
+  font-size: 0;
+  margin-left: 2px;
+}
+
+.stepchat-inline-cite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  top: -0.15em;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--dsw-alias-button-ghost-active-border, var(--dsr-border));
+  background: var(--dsw-alias-button-ghost-active-fill, var(--dsr-bg-hover));
+  color: var(--dsw-alias-brand-text, var(--dsw-alias-brand-primary));
+  font-family: var(--dsw-font-family);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  vertical-align: baseline;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.stepchat-inline-cite:hover {
+  background: var(--dsw-alias-brand-primary, #4d6bfe);
+  border-color: var(--dsw-alias-brand-primary, #4d6bfe);
+  color: #ffffff;
+}
+
+.stepchat-usage-badge {
+  font-size: 11.5px;
+  color: var(--dsr-text-secondary);
+  margin-left: auto;
+  user-select: none;
+}
+
+/* 回到底部悬浮按钮 */
+.stepchat-jump-bottom {
+  position: sticky;
+  align-self: center;
+  bottom: 132px;
+  margin-top: -38px;
+  z-index: 15;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--dsr-border);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* ==================== 右侧分屏论文阅读侧边栏（对齐 DeepSeek SearchPanel） ==================== */
+.stepchat-reader-sider {
+  position: relative;
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--dsw-alias-bg-base);
+  border-left: 1px solid var(--dsw-alias-border-l2);
+  min-width: 340px;
+  max-width: 72vw;
+  z-index: 25;
+}
+
+.stepchat-reader-sider.mobile {
+  position: fixed;
+  inset: 0;
+  width: 100% !important;
+  max-width: 100%;
+  min-width: 0;
+  border-left: none;
+  z-index: 700;
+}
+
+.stepchat-reader-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 30;
+  transition: background-color 0.15s ease;
+}
+
+.stepchat-reader-resizer:hover,
+.stepchat-reader-resizer.active {
+  background: rgba(57, 100, 254, 0.34);
+}
+
+.stepchat-resize-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  cursor: col-resize;
+  background: transparent;
+}
+
+.stepchat-reader-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 60px;
+  padding: 0 14px 0 20px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  flex-shrink: 0;
+}
+
+.stepchat-reader-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.stepchat-reader-title {
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepchat-reader-alert {
+  padding: 10px 16px;
+  background: var(--dsr-bg-hover);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stepchat-reader-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  flex-shrink: 0;
+}
+
+.stepchat-reader-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--dsr-bg-hover);
+}
+
+.stepchat-reader-tab {
+  border: none;
+  background: transparent;
+  color: var(--dsr-text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.stepchat-reader-tab.active {
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.stepchat-reader-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepchat-reader-pager,
+.stepchat-reader-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepchat-page-input {
+  width: 58px;
+  height: 26px;
+  padding: 0 4px;
+  text-align: center;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.stepchat-zotero-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, var(--dsr-text-secondary));
+  font: inherit;
+  font-size: 11.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.stepchat-zotero-open-btn:hover {
+  background: var(--dsr-bg-hover);
+  color: var(--dsw-alias-brand-text, var(--dsw-alias-brand-primary));
+  border-color: var(--dsw-alias-button-ghost-active-border, var(--dsr-border));
+}
+
+.stepchat-page-input:focus {
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.stepchat-page-total {
+  font-size: 12px;
+  color: var(--dsr-text-secondary);
+  margin-right: 2px;
+}
+
+.stepchat-reader-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+  background: var(--dsw-specific-sidebar-fill, var(--dsr-bg-hover));
+  scrollbar-color: var(--scroll-color) transparent;
+}
+
+.stepchat-reader-body.native-mode {
+  padding: 0;
+  overflow: hidden;
+}
+
+.stepchat-native-pdf-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: var(--dsw-alias-bg-base);
+}
+
+.stepchat-reader-img-wrap {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+.stepchat-reader-img-wrap img {
+  display: block;
+  margin-inline: auto;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.stepchat-reader-text {
+  background: var(--dsw-alias-bg-base);
+  border-radius: 10px;
+  padding: 16px 18px;
+  white-space: pre-wrap;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--dsw-alias-label-primary);
+}
+
+.stepchat-reader-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.stepchat-reader-fig-card {
+  background: var(--dsw-alias-bg-base);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--dsr-text-secondary);
+}
+
+.stepchat-reader-fig-card img {
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  margin-bottom: 6px;
+}
+
+.stepchat-reader-hint {
+  font-size: 13px;
+  color: var(--dsr-text-secondary);
+  line-height: 1.6;
+  grid-column: 1 / -1;
+}
+
+/* ==================== 设置弹窗（沿用 DeepSeek 简洁风，略微增高更舒展） ==================== */
+.stepchat-settings-dialog {
+  width: min(820px, 94vw) !important;
+  height: min(620px, 86vh) !important;
+  max-width: 94vw !important;
+}
+
+.stepchat-setting-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stepchat-subcard {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.stepchat-info-box {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--dsr-bg-hover);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-primary);
+}
+
+.stepchat-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.stepchat-field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--dsr-text-secondary);
+}
+
+.stepchat-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.stepchat-input:focus,
+.stepchat-input-sm:focus {
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.stepchat-input-sm {
+  width: 92px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.stepchat-mini-btn {
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  border-radius: 8px;
+  padding: 3px 9px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.stepchat-mini-btn:hover:not(:disabled) {
+  background: var(--dsr-bg-hover);
+}
+
+.stepchat-mini-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stepchat-mini-link {
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-brand-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 4px;
+  text-decoration: none;
+}
+
+.stepchat-mini-link.danger {
+  color: var(--dsw-alias-state-error-primary, #dc2626);
+}
+
+.stepchat-tag-blue {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--dsw-alias-button-ghost-active-fill);
+  color: var(--dsw-alias-brand-text);
+  white-space: nowrap;
+}
+
+.stepchat-model-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--dsr-bg-hover);
+}
+
+.stepchat-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.stepchat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.stepchat-table th,
+.stepchat-table td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+
+.stepchat-table th {
+  color: var(--dsr-text-secondary);
+  font-weight: 500;
+}
+
+
+/* ==================== Zotero 7 文库速选弹窗 ==================== */
+.stepchat-zotero-modal {
+  width: min(820px, 94vw) !important;
+  height: min(600px, 84vh) !important;
+  max-width: 94vw !important;
+}
+
+.stepchat-zotero-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 10px;
+}
+
+.stepchat-zotero-searchbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.stepchat-zotero-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.stepchat-zotero-cols {
+  width: 196px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 8px;
+  border-right: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-specific-sidebar-fill, var(--dsr-bg-hover));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stepchat-zotero-col-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stepchat-zotero-col-item:hover {
+  background: var(--dsw-specific-sidebar-nav-item-hover, var(--dsr-bg-hover));
+}
+
+.stepchat-zotero-col-item.active {
+  background: var(--dsw-alias-button-ghost-active-fill, var(--dsr-bg-hover));
+  color: var(--dsw-alias-brand-text);
+  font-weight: 500;
+}
+
+.stepchat-zotero-col-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepchat-zotero-col-cnt {
+  font-size: 11.5px;
+  color: var(--dsr-text-secondary);
+  flex-shrink: 0;
+}
+
+.stepchat-zotero-list {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-color: var(--scroll-color) transparent;
+}
+
+.stepchat-zotero-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.stepchat-zotero-item:hover {
+  background: var(--dsr-bg-hover);
+}
+
+.stepchat-zotero-item.selected {
+  background: var(--dsw-alias-button-ghost-active-fill, var(--dsr-bg-hover));
+  border-color: var(--dsw-alias-button-ghost-active-border, var(--dsw-alias-brand-primary));
+}
+
+.stepchat-zotero-item.missing {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.stepchat-zotero-checkbox {
+  margin-top: 3px;
+  accent-color: var(--dsw-alias-brand-primary);
+  flex-shrink: 0;
+}
+
+.stepchat-zotero-item-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.stepchat-zotero-item-title {
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.stepchat-zotero-item-meta {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--dsr-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepchat-zotero-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+}
+
+.stepchat-zotero-empty-setup {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  padding: 24px;
+}
+
+@media (max-width: 680px) {
+  .stepchat-zotero-body {
+    flex-direction: column;
+  }
+  .stepchat-zotero-cols {
+    width: auto;
+    max-height: 110px;
+    border-right: none;
+    border-bottom: 1px solid var(--dsw-alias-border-l2);
+  }
+}
+
+.stepchat-zotero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.stepchat-zotero-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--dsr-bg-hover);
+  color: var(--dsr-text-secondary);
+}
+
+/* ==================== 联网检索折叠卡片 ==================== */
+.stepchat-websearch {
+  margin-bottom: 10px;
+}
+
+.stepchat-websearch-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-specific-sidebar-fill, var(--dsr-bg-hover));
+  color: var(--dsw-alias-label-secondary, var(--dsr-text-secondary));
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.stepchat-websearch-header:hover {
+  background: var(--dsr-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.stepchat-websearch-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--dsw-alias-brand-text, var(--dsw-alias-brand-primary));
+}
+
+.stepchat-websearch-icon.spinning svg {
+  animation: stepchat-spin 0.9s linear infinite;
+}
+
+@keyframes stepchat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.stepchat-websearch-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepchat-websearch-body {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-specific-sidebar-fill, rgba(0, 0, 0, 0.02));
+}
+
+.stepchat-websearch-queries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.stepchat-websearch-query-pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, var(--dsr-text-secondary));
+  background: var(--dsr-bg-hover);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepchat-websearch-query-pill.is-error {
+  color: var(--dsw-alias-state-error-primary, #dc2626);
+}
+
+.stepchat-websearch-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stepchat-websearch-source {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+  transition: background-color 0.15s ease;
+}
+
+.stepchat-websearch-source:hover {
+  background: var(--dsr-bg-hover);
+}
+
+.stepchat-websearch-source-idx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  color: var(--dsw-alias-brand-text, var(--dsw-alias-brand-primary));
+  background: var(--dsw-alias-button-ghost-active-fill, var(--dsr-bg-hover));
+}
+
+.stepchat-websearch-source-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.stepchat-websearch-source-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.stepchat-websearch-source-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepchat-websearch-source-meta {
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: var(--dsr-text-secondary);
+}
+
+.stepchat-websearch-source-snippet {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--dsw-alias-label-secondary, var(--dsr-text-secondary));
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.stepchat-websearch-empty {
+  font-size: 12.5px;
+  color: var(--dsr-text-secondary);
+}
+
+/* ==================== 右侧悬浮对话上下文小标题导览（DeepSeek 风格） ==================== */
+.stepchat-outline-root {
+  position: absolute;
+  right: 14px;
+  top: 46%;
+  transform: translateY(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: auto;
+}
+
+.stepchat-outline-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  max-height: 52vh;
+  overflow: hidden;
+  padding: 8px 4px 8px 14px;
+  transition: opacity 0.16s ease;
+}
+
+.stepchat-outline-root.expanded .stepchat-outline-rail {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stepchat-outline-tick-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 24px;
+  height: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.stepchat-outline-tick {
+  display: block;
+  width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.32));
+  transition: width 0.15s ease, background-color 0.15s ease;
+}
+
+.stepchat-outline-tick-btn.active .stepchat-outline-tick {
+  width: 18px;
+  background: var(--dsw-alias-brand-primary, #4d6bfe);
+}
+
+.stepchat-outline-tick-btn:hover .stepchat-outline-tick {
+  width: 16px;
+  background: var(--dsw-alias-label-secondary, #6b7280);
+}
+
+.stepchat-outline-popover {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 248px;
+  max-height: min(440px, 60vh);
+  overflow-y: auto;
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.08));
+  background: var(--dsw-alias-bg-base, #ffffff);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.09),
+    0 2px 6px rgba(0, 0, 0, 0.04);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-color) transparent;
+  animation: stepchat-outline-fade 0.14s ease-out;
+}
+
+body[data-ds-dark-theme] .stepchat-outline-popover {
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.45),
+    0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+@keyframes stepchat-outline-fade {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+.stepchat-outline-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px 6px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary, #8b92a1);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: right;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.stepchat-outline-row:hover {
+  background: var(--dsr-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.stepchat-outline-row.active {
+  color: var(--dsw-alias-brand-text, var(--dsw-alias-brand-primary, #4d6bfe));
+  font-weight: 500;
+}
+
+.stepchat-outline-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepchat-outline-dash {
+  flex-shrink: 0;
+  width: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.35));
+  transition: width 0.14s ease, background-color 0.14s ease;
+}
+
+.stepchat-outline-row:hover .stepchat-outline-dash {
+  width: 12px;
+  background: var(--dsw-alias-label-secondary, #6b7280);
+}
+
+.stepchat-outline-row.active .stepchat-outline-dash {
+  width: 14px;
+  background: var(--dsw-alias-brand-primary, #4d6bfe);
+}
+
+@media (max-width: 900px) {
+  .stepchat-outline-root {
+    right: 6px;
+  }
+  .stepchat-outline-popover {
+    width: 210px;
+  }
+}
+
+/* ==================== PDF.js 矢量阅读器、双向同步定位与划词即译 ==================== */
+.stepchat-mini-btn.compact {
+  height: 26px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.stepchat-mini-btn.compact.icon {
+  width: 26px;
+  padding: 0;
+}
+
+.stepchat-mini-btn.active {
+  background: var(--dsw-alias-button-ghost-active-fill);
+  color: var(--dsw-alias-brand-text, var(--dsw-alias-brand-primary));
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.stepchat-pdf-searchbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsr-text-secondary);
+  flex-shrink: 0;
+}
+
+.stepchat-pdf-search-input {
+  flex: 1;
+  min-width: 120px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-specific-sidebar-fill, var(--dsr-bg-hover));
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.stepchat-pdf-search-input:focus {
+  border-color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-bg-base);
+}
+
+.stepchat-pdf-search-count {
+  font-size: 11.5px;
+  color: var(--dsr-text-secondary);
+  white-space: nowrap;
+}
+
+.stepchat-pdf-state {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-size: 13px;
+  color: var(--dsr-text-secondary);
+}
+
+.stepchat-pdf-scroll {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  padding: 0;
+  box-sizing: border-box;
+  background: var(--dsw-specific-sidebar-fill, #f2f4f7);
+  scrollbar-color: var(--scroll-color) transparent;
+}
+
+.stepchat-pdf-scroll.is-resizing .stepchat-pdf-page {
+  max-width: 100%;
+}
+
+.stepchat-pdf-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: max-content;
+  min-width: 100%;
+  padding: 12px 14px 28px;
+  box-sizing: border-box;
+  gap: 12px;
+}
+
+.stepchat-pdf-page {
+  position: relative;
+  margin-inline: auto;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08), 0 4px 14px rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+  flex-shrink: 0;
+  contain: layout style;
+}
+
+.stepchat-pdf-canvas {
+  display: block;
+  user-select: none;
+}
+
+.stepchat-pdf-page-placeholder,
+.stepchat-pdf-page-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  color: #94a3b8;
+  pointer-events: none;
+  user-select: none;
+}
+
+.stepchat-pdf-page-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.45);
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 17px;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  z-index: 4;
+}
+
+.stepchat-pdf-page:hover .stepchat-pdf-page-badge {
+  opacity: 1;
+}
+
+/* PDF.js 4.x 官方 TextLayer 核心对齐规则（保证透明文字层与高清 Canvas 像素级贴合） */
+.stepchat-pdf-text-layer.textLayer {
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: transparent;
+  z-index: 2;
+}
+
+.stepchat-pdf-text-layer.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.stepchat-pdf-text-layer.textLayer > :not(.markedContent),
+.stepchat-pdf-text-layer.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+}
+
+.stepchat-pdf-text-layer.textLayer span.markedContent {
+  top: 0;
+  height: 0;
+}
+
+.stepchat-pdf-text-layer.textLayer ::selection {
+  background: rgba(77, 107, 254, 0.28);
+}
+
+.stepchat-pdf-text-layer.textLayer br::selection {
+  background: transparent;
+}
+
+.stepchat-pdf-text-layer.textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+
+.stepchat-pdf-text-layer.textLayer.selecting .endOfContent {
+  top: 0;
+}
+
+.stepchat-pdf-text-layer.textLayer span.stepchat-pdf-search-hit {
+  background: rgba(250, 204, 21, 0.45);
+  border-radius: 2px;
+}
+
+/* 右侧 PDF 段落定位高亮框（左 -> 右双击定位） */
+.stepchat-pdf-sync-box {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 5px;
+  background: rgba(250, 204, 21, 0.22);
+  border: 1.5px solid rgba(234, 179, 8, 0.78);
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.14);
+  animation: stepchat-pdf-sync-pulse 2.75s ease forwards;
+}
+
+@keyframes stepchat-pdf-sync-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  75% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 左侧中文译文段落定位高亮（右 -> 左双击定位） */
+.stepchat-sync-highlight {
+  border-radius: 8px;
+  box-shadow: -3px 0 0 0 rgba(77, 107, 254, 0.72);
+  padding-left: 6px;
+  margin-left: -6px;
+  animation: stepchat-left-sync-pulse 2.45s ease forwards;
+}
+
+@keyframes stepchat-left-sync-pulse {
+  0% {
+    background-color: rgba(77, 107, 254, 0.22);
+  }
+  68% {
+    background-color: rgba(77, 107, 254, 0.13);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+/* PDF 划词即译迷你浮窗与展开卡片 */
+.stepchat-pdf-popover {
+  position: fixed;
+  z-index: 1200;
+  transform: translate(-50%, -100%);
+  user-select: text;
+}
+
+.stepchat-pdf-popover.is-below {
+  transform: translate(-50%, 0);
+}
+
+.stepchat-pdf-popover-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-base, #ffffff);
+  border: 1px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16), 0 1px 4px rgba(15, 23, 42, 0.08);
+  white-space: nowrap;
+}
+
+.stepchat-pdf-pop-btn {
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.stepchat-pdf-pop-btn:hover {
+  background: var(--dsr-bg-hover);
+}
+
+.stepchat-pdf-pop-btn.primary {
+  color: var(--dsw-alias-brand-text, var(--dsw-alias-brand-primary, #4d6bfe));
+}
+
+.stepchat-pdf-pop-btn.primary:hover {
+  background: var(--dsw-alias-button-ghost-active-fill);
+}
+
+.stepchat-pdf-pop-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--dsw-alias-border-l2);
+}
+
+.stepchat-pdf-popover-card {
+  width: min(332px, calc(100vw - 24px));
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-base, #ffffff);
+  border: 1px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.stepchat-pdf-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 7px 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-specific-sidebar-fill, var(--dsr-bg-hover));
+}
+
+.stepchat-pdf-popover-term {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepchat-pdf-popover-page {
+  font-size: 11px;
+  color: var(--dsr-text-secondary);
+  white-space: nowrap;
+}
+
+.stepchat-pdf-popover-close {
+  border: none;
+  background: transparent;
+  color: var(--dsr-text-secondary);
+  font-size: 16px;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepchat-pdf-popover-close:hover {
+  background: var(--dsr-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.stepchat-pdf-popover-body {
+  padding: 10px 12px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--dsw-alias-label-primary);
+}
+
+.stepchat-pdf-popover-line + .stepchat-pdf-popover-line {
+  margin-top: 4px;
+}
+
+.stepchat-pdf-popover-loading {
+  color: var(--dsr-text-secondary);
+  font-size: 12.5px;
+}
+
+.stepchat-pdf-popover-err {
+  color: var(--dsw-alias-state-error-primary, #dc2626);
+  font-size: 12.5px;
+}
+
+.stepchat-pdf-popover-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 6px 12px 8px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+}
+
+.stepchat-pdf-pop-link {
+  border: none;
+  background: transparent;
+  color: var(--dsr-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.stepchat-pdf-pop-link:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsr-bg-hover);
+}
+
+.stepchat-pdf-pop-link.primary {
+  color: var(--dsw-alias-brand-text, var(--dsw-alias-brand-primary, #4d6bfe));
+  font-weight: 500;
+}
+
+/* ==================== 书生·端砚同款「Markdown」学术精排连续阅读器 ==================== */
+.stepchat-md-scroll {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--dsw-alias-bg-base, #ffffff);
+  scrollbar-color: var(--scroll-color) transparent;
+}
+
+.stepchat-md-article {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 24px 32px 64px;
+  color: var(--dsw-alias-label-primary, #1f2329);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: var(--md-font-size, 15px);
+  line-height: 1.78;
+  letter-spacing: 0.005em;
+  word-break: normal;
+  overflow-wrap: break-word;
+  user-select: text;
+}
+
+.stepchat-md-page {
+  position: relative;
+}
+
+.stepchat-md-page-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 26px 0 18px;
+  color: var(--dsr-text-secondary, #8b92a1);
+  font-size: 11.5px;
+  user-select: none;
+}
+
+.stepchat-md-page-divider::before,
+.stepchat-md-page-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--dsw-alias-border-l2, rgba(15, 23, 42, 0.08));
+}
+
+.stepchat-md-h1 {
+  margin: 0.25em 0 0.85em;
+  font-size: 1.5em;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--dsw-alias-label-primary, #111827);
+  letter-spacing: -0.01em;
+}
+
+.stepchat-md-h2 {
+  margin: 1.45em 0 0.55em;
+  font-size: 1.24em;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--dsw-alias-label-primary, #111827);
+}
+
+.stepchat-md-h3 {
+  margin: 1.15em 0 0.45em;
+  font-size: 1.07em;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary, #1f2329);
+}
+
+.stepchat-md-p {
+  margin: 0 0 0.88em;
+  text-align: left;
+}
+
+.stepchat-md-caption {
+  margin: 0.95em 0 1.1em;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border-left: 3px solid var(--dsw-alias-border-l1, rgba(77, 107, 254, 0.35));
+  background: var(--dsw-specific-sidebar-fill, #f7f8fa);
+  font-size: 0.9em;
+  line-height: 1.65;
+  color: var(--dsw-alias-label-secondary, #475569);
+}
+
+.stepchat-md-list-item {
+  margin: 0 0 0.52em;
+  padding-left: 14px;
+  text-indent: -14px;
+  font-size: 0.93em;
+  line-height: 1.68;
+}
+
+.stepchat-md-sup {
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: super;
+  color: var(--dsw-alias-label-secondary, #64748b);
+  margin-left: 0.5px;
+}
+
+.stepchat-md-sub {
+  font-size: 0.74em;
+  line-height: 0;
+  vertical-align: sub;
+}
+
+.stepchat-md-link {
+  color: var(--dsw-alias-brand-text, #2563eb);
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.stepchat-md-link:hover {
+  text-decoration: underline;
+}
+
+.stepchat-md-search-hit {
+  background: rgba(250, 204, 21, 0.45);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+.stepchat-md-empty-page {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--dsw-specific-sidebar-fill, #f7f8fa);
+  font-size: 13px;
+  color: var(--dsr-text-secondary);
+}
+
+.stepchat-md-sync-highlight {
+  border-radius: 8px;
+  box-shadow: -3px 0 0 0 rgba(234, 179, 8, 0.85);
+  padding-left: 8px;
+  margin-left: -8px;
+  animation: stepchat-md-sync-pulse 2.55s ease forwards;
+}
+
+@keyframes stepchat-md-sync-pulse {
+  0% {
+    background-color: rgba(250, 204, 21, 0.3);
+  }
+  70% {
+    background-color: rgba(250, 204, 21, 0.16);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .stepchat-md-article {
+    padding: 16px 18px 48px;
+  }
+}

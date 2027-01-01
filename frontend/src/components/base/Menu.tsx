@@ -1,0 +1,83 @@
+import clsx from 'clsx'
+import { useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { useAnchoredPosition, useDismiss } from './anchored.js'
+import { IconCheckOutline16 } from './icons.js'
+import styles from './Menu.module.css'
+
+export type MenuOption = {
+  key: string
+  label: string
+  icon?: ReactNode
+  active?: boolean
+  danger?: boolean
+  disabled?: boolean
+  onSelect: () => void
+}
+
+/** 点击触发，向下/自动防溢出展开；点外部或 Esc 关闭 */
+export const Menu = ({
+  options,
+  children,
+}: {
+  options: MenuOption[]
+  children: (props: { open: boolean; toggle: () => void }) => ReactNode
+}) => {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  const { anchorRef, floatingRef, position } = useAnchoredPosition<HTMLSpanElement, HTMLDivElement>(
+    open,
+    { align: 'start', alignOffset: -5, offset: 4 }
+  )
+  useDismiss(open, [anchorRef, floatingRef], close)
+
+  return (
+    <>
+      <span ref={anchorRef} className={styles.anchor}>
+        {children({ open, toggle: () => setOpen((value) => !value) })}
+      </span>
+      {open
+        ? createPortal(
+            <div
+              ref={floatingRef}
+              className={styles.menu}
+              style={position ?? undefined}
+              role="menu"
+            >
+              {options.map((option) => (
+                <div
+                  key={option.key}
+                  role="menuitem"
+                  aria-disabled={option.disabled || undefined}
+                  className={clsx(
+                    styles.option,
+                    option.danger && styles.danger,
+                    option.active && 'stepchat-menu-active',
+                    option.disabled && 'stepchat-menu-disabled'
+                  )}
+                  onClick={() => {
+                    if (option.disabled) return
+                    setOpen(false)
+                    option.onSelect()
+                  }}
+                >
+                  {option.icon !== undefined ? (
+                    <span className={styles.icon}>{option.icon}</span>
+                  ) : null}
+                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {option.label}
+                  </span>
+                  {option.active ? (
+                    <span className={styles.icon} style={{ color: 'var(--dsw-alias-brand-text)' }}>
+                      <IconCheckOutline16 />
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>,
+            document.body
+          )
+        : null}
+    </>
+  )
+}
