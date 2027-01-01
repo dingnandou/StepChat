@@ -9,9 +9,14 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from ..db import db_session, get_all_settings
+from ..db import db_session, get_all_settings, update_settings
 from ..files import link_local_file
-from ..zotero import get_zotero_status, list_zotero_collections, query_zotero_pdf_items
+from ..zotero import (
+    detect_zotero_dirs,
+    get_zotero_status,
+    list_zotero_collections,
+    query_zotero_pdf_items,
+)
 
 router = APIRouter(prefix="/api/zotero", tags=["zotero"])
 
@@ -20,19 +25,51 @@ class ZoteroLinkBody(BaseModel):
     attachmentItemIds: list[int]
 
 
-def _get_zotero_dirs() -> tuple[str, str]:
+def _get_zotero_dirs(auto_detect: bool = True) -> tuple[str, str]:
     with db_session() as conn:
         settings = get_all_settings(conn)
-    return (
-        str(settings.get("zoteroDataDir") or "").strip(),
-        str(settings.get("zoteroAttachmentBaseDir") or "").strip(),
-    )
+        zdir = str(settings.get("zoteroDataDir") or "").strip()
+        base_dir = str(settings.get("zoteroAttachmentBaseDir") or "").strip()
+        if auto_detect and not zdir:
+            found_dir, found_base = detect_zotero_dirs()
+            if found_dir:
+                updates = {"zoteroDataDir": found_dir}
+                zdir = found_dir
+                if found_base and not base_dir:
+                    updates["zoteroAttachmentBaseDir"] = found_base
+                    base_dir = found_base
+                update_settings(conn, updates)
+        return zdir, base_dir
 
 
 @router.get("/status")
 async def zotero_status() -> dict[str, Any]:
-    zdir, base_dir = await asyncio.to_thread(_get_zotero_dirs)
+    zdir, base_dir = await asyncio.to_thread(_get_zotero_dirs, True)
     return await asyncio.to_thread(get_zotero_status, zdir, base_dir)
+
+
+@router.post("/auto-detect")
+async def zotero_auto_detect() -> dict[str, Any]:
+    """主动重新探测本机 Zotero 6/7 数据目录并自动保存连接。"""
+    found_dir, found_base = await asyncio.to_thread(detect_zotero_dirs)
+    if not found_dir:
+        return {
+            "found": False,
+            "dataDir": "",
+            "attachmentBaseDir": "",
+            "message": "未在本机检测到 Zotero 数据目录，请手动选择包含 zotero.sqlite 的文件夹。",
+        }
+
+    def _save() -> None:
+        with db_session() as conn:
+            updates = {"zoteroDataDir": found_dir}
+            if found_base:
+                updates["zoteroAttachmentBaseDir"] = found_base
+            update_settings(conn, updates)
+
+    await asyncio.to_thread(_save)
+    status = await asyncio.to_thread(get_zotero_status, found_dir, found_base)
+    return {"found": True, "status": status, "dataDir": found_dir, "attachmentBaseDir": found_base}
 
 
 @router.get("/collections")

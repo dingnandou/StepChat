@@ -200,22 +200,46 @@ const GeneralSection = () => {
           <div style={{ minWidth: 0 }}>
             <div style={{ fontWeight: 500, fontSize: 13.5 }}>Zotero 7 文库数据目录（只读快照联动）</div>
             <div style={{ fontSize: 12.5, color: 'var(--dsr-text-secondary)', wordBreak: 'break-all', marginTop: 2 }}>
-              {s.zoteroDataDir || '尚未配置（含 zotero.sqlite 的目录）'}
+              {s.zoteroDataDir || '尚未配置（打开 Zotero 弹窗或点击自动检测即可自动识别）'}
             </div>
           </div>
-          <Button
-            size="s"
-            variant="outlined"
-            onClick={async () => {
-              const picked = await backendApi.pickDataDir()
-              if (!picked.cancelled && picked.path) {
-                await patchAppSettings({ zoteroDataDir: picked.path })
-                showToast({ text: `已更新 Zotero 目录为 ${picked.path}` })
-              }
-            }}
-          >
-            选择目录
-          </Button>
+          <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+            <Button
+              size="s"
+              variant="outlined"
+              onClick={async () => {
+                try {
+                  const res = await backendApi.autoDetectZotero()
+                  if (res.found && res.dataDir) {
+                    await patchAppSettings({
+                      zoteroDataDir: res.dataDir,
+                      ...(res.attachmentBaseDir ? { zoteroAttachmentBaseDir: res.attachmentBaseDir } : {}),
+                    })
+                    showToast({ text: `已自动检测到 Zotero 文库：${res.dataDir}` })
+                  } else {
+                    showToast({ text: res.message || '未检测到 Zotero 数据目录，请手动选择', type: 'error' })
+                  }
+                } catch (err) {
+                  showToast({ text: err instanceof Error ? err.message : '自动检测失败', type: 'error' })
+                }
+              }}
+            >
+              自动检测
+            </Button>
+            <Button
+              size="s"
+              variant="outlined"
+              onClick={async () => {
+                const picked = await backendApi.pickDataDir()
+                if (!picked.cancelled && picked.path) {
+                  await patchAppSettings({ zoteroDataDir: picked.path })
+                  showToast({ text: `已更新 Zotero 目录为 ${picked.path}` })
+                }
+              }}
+            >
+              选择目录
+            </Button>
+          </div>
         </div>
       </div>
 

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import configparser
 import json
+import os
 import re
 import shutil
 import sqlite3
+import sys
 import threading
 from pathlib import Path
 from typing import Any
@@ -11,7 +14,122 @@ from typing import Any
 from .config import get_data_paths
 
 YEAR_RE = re.compile(r"\b(19|20)\d{2}\b")
+_PREF_LINE_RE = re.compile(
+    r'user_pref\(\s*"(extensions\.zotero\.(?:useDataDir|dataDir|baseAttachmentPath))"\s*,\s*(true|false|"(?:\\.|[^"\\])*")\s*\)\s*;'
+)
 _SNAPSHOT_LOCK = threading.Lock()
+
+
+def _parse_zotero_prefs(prefs_file: Path) -> dict[str, Any]:
+    """纯只读解析 Zotero Profile 目录下的 prefs.js，提取自定义数据目录与附件根目录。"""
+    out: dict[str, Any] = {}
+    if not prefs_file.is_file():
+        return out
+    try:
+        content = prefs_file.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return out
+    for m in _PREF_LINE_RE.finditer(content):
+        key, raw_val = m.group(1), m.group(2)
+        if raw_val == "true":
+            out[key] = True
+        elif raw_val == "false":
+            out[key] = False
+        else:
+            try:
+                out[key] = json.loads(raw_val)
+            except Exception:
+                out[key] = raw_val.strip('"')
+    return out
+
+
+def _candidate_profile_roots() -> list[Path]:
+    home = Path.home()
+    roots: list[Path] = []
+    if sys.platform == "win32":
+        appdata = os.environ.get("APPDATA")
+        if appdata:
+            roots.append(Path(appdata) / "Zotero" / "Zotero")
+        roots.append(home / "AppData" / "Roaming" / "Zotero" / "Zotero")
+    elif sys.platform == "darwin":
+        roots.append(home / "Library" / "Application Support" / "Zotero")
+    else:
+        roots.append(home / ".zotero" / "zotero")
+    # 去重保序
+    uniq: list[Path] = []
+    seen: set[str] = set()
+    for r in roots:
+        k = str(r).lower()
+        if k not in seen:
+            seen.add(k)
+            uniq.append(r)
+    return uniq
+
+
+def detect_zotero_dirs(
+    profile_roots: list[Path] | None = None,
+    home_dir: Path | None = None,
+) -> tuple[str, str]:
+    """
+    自动只读探测本机 Zotero 6/7 数据目录与链接附件根目录：
+    1. 优先读取 profiles.ini -> prefs.js 中的 extensions.zotero.dataDir（支持迁移到任意盘符的自定义目录）；
+    2. 兜底检查官方默认路径 ~/Zotero/zotero.sqlite；
+    未检测到时安全返回 ("", "")。
+    """
+    roots = profile_roots if profile_roots is not None else _candidate_profile_roots()
+    home = home_dir if home_dir is not None else Path.home()
+    detected_base_att = ""
+
+    for root in roots:
+        ini_path = root / "profiles.ini"
+        if not ini_path.is_file():
+            continue
+        parser = configparser.ConfigParser(interpolation=None)
+        try:
+            parser.read(str(ini_path), encoding="utf-8")
+        except Exception:
+            continue
+
+        profile_dirs: list[tuple[int, Path]] = []
+        for section in parser.sections():
+            if not section.lower().startswith("profile"):
+                continue
+            rel_path = parser.get(section, "Path", fallback="").strip()
+            if not rel_path:
+                continue
+            is_rel = parser.get(section, "IsRelative", fallback="1").strip() != "0"
+            is_def = 0 if parser.get(section, "Default", fallback="0").strip() == "1" else 1
+            pdir = (root / rel_path) if is_rel else Path(rel_path)
+            profile_dirs.append((is_def, pdir))
+
+        profile_dirs.sort(key=lambda item: item[0])
+        for _prio, pdir in profile_dirs:
+            prefs = _parse_zotero_prefs(pdir / "prefs.js")
+            base_att = str(prefs.get("extensions.zotero.baseAttachmentPath") or "").strip()
+            if base_att and not detected_base_att:
+                detected_base_att = base_att
+
+            use_custom = prefs.get("extensions.zotero.useDataDir") is True
+            custom_dir = str(prefs.get("extensions.zotero.dataDir") or "").strip()
+            if use_custom and custom_dir:
+                cand = Path(custom_dir).expanduser()
+                if (cand / "zotero.sqlite").is_file():
+                    return str(cand), base_att
+            # 某些旧配置未显式写 useDataDir=true 但指定了有效 dataDir
+            if custom_dir and not use_custom:
+                cand = Path(custom_dir).expanduser()
+                if (cand / "zotero.sqlite").is_file():
+                    return str(cand), base_att
+            # 兜底检查 Profile 内置 zotero 目录
+            embedded = pdir / "zotero"
+            if (embedded / "zotero.sqlite").is_file():
+                return str(embedded), base_att
+
+    default_dir = home / "Zotero"
+    if (default_dir / "zotero.sqlite").is_file():
+        return str(default_dir), detected_base_att
+
+    return "", detected_base_att
 
 
 def _snapshot_dir() -> Path:

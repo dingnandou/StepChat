@@ -602,6 +602,11 @@ export const backendApi = {
   },
 
   getZoteroStatus: () => apiJson<ZoteroStatus>('/api/zotero/status'),
+  autoDetectZotero: () =>
+    apiJson<{ found: boolean; dataDir: string; attachmentBaseDir: string; status?: ZoteroStatus; message?: string }>(
+      '/api/zotero/auto-detect',
+      { method: 'POST' }
+    ),
   listZoteroCollections: (refresh = false) =>
     apiJson<{ collections: ZoteroCollection[] }>(
       `/api/zotero/collections${refresh ? '?refresh=true' : ''}`

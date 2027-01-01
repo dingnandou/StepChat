@@ -799,3 +799,45 @@ def test_pdf_structured_markdown_endpoint(isolated_env):
         for b in paras
         for r in b["runs"]
     )
+
+
+def test_zotero_auto_detect_from_profile_prefs_and_default(tmp_path):
+    """验证自动探测能精准解析 Zotero profiles.ini + prefs.js 自定义数据目录与默认 ~/Zotero 兜底。"""
+    from app.zotero import detect_zotero_dirs
+
+    # 1) 优先读取 profiles.ini -> prefs.js 中的自定义 dataDir 与 baseAttachmentPath
+    profile_root = tmp_path / "AppData" / "Zotero" / "Zotero"
+    prof_dir = profile_root / "Profiles" / "abc12345.default"
+    prof_dir.mkdir(parents=True)
+    custom_data = tmp_path / "CustomZoteroLib"
+    custom_data.mkdir(parents=True)
+    (custom_data / "zotero.sqlite").write_bytes(b"SQLite format 3\x00")
+    att_base = tmp_path / "LinkedPdfs"
+    att_base.mkdir(parents=True)
+
+    (profile_root / "profiles.ini").write_text(
+        "[Profile0]\nName=default\nIsRelative=1\nPath=Profiles/abc12345.default\nDefault=1\n",
+        encoding="utf-8",
+    )
+    escaped_data = str(custom_data).replace("\\", "\\\\")
+    escaped_base = str(att_base).replace("\\", "\\\\")
+    (prof_dir / "prefs.js").write_text(
+        f'user_pref("extensions.zotero.useDataDir", true);\n'
+        f'user_pref("extensions.zotero.dataDir", "{escaped_data}");\n'
+        f'user_pref("extensions.zotero.baseAttachmentPath", "{escaped_base}");\n',
+        encoding="utf-8",
+    )
+
+    found_dir, found_base = detect_zotero_dirs(profile_roots=[profile_root], home_dir=tmp_path / "EmptyHome")
+    assert Path(found_dir) == custom_data
+    assert Path(found_base) == att_base
+
+    # 2) 无 profiles.ini 时自动兜底检测 ~/Zotero/zotero.sqlite
+    fake_home = tmp_path / "FakeHome"
+    default_z = fake_home / "Zotero"
+    default_z.mkdir(parents=True)
+    (default_z / "zotero.sqlite").write_bytes(b"SQLite format 3\x00")
+
+    found_dir2, found_base2 = detect_zotero_dirs(profile_roots=[tmp_path / "NonExist"], home_dir=fake_home)
+    assert Path(found_dir2) == default_z
+    assert found_base2 == ""
